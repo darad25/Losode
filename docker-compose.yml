@@ -1,0 +1,61 @@
+version: '3.8'
+
+services:
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: losode-api
+    container_name: losode_api_app
+    restart: unless-stopped
+    working_dir: /var/www/html
+    volumes:
+      - ./:/var/www/html
+    environment:
+      - DB_CONNECTION=mysql
+      - DB_HOST=db
+      - DB_PORT=3306
+      - DB_DATABASE=losode_db
+      - DB_USERNAME=losode_user
+      - DB_PASSWORD=losode_pass
+    depends_on:
+      - db
+    networks:
+      - losode_network
+
+  web:
+    image: nginx:alpine
+    container_name: losode_api_web
+    restart: unless-stopped
+    ports:
+      - "8000:80"
+    volumes:
+      - ./:/var/www/html
+      - ./.docker/nginx/default.conf:/etc/nginx/conf.d/default.conf
+    depends_on:
+      - app
+    networks:
+      - losode_network
+
+  db:
+    image: mysql:8.0
+    container_name: losode_api_db
+    restart: unless-stopped
+    environment:
+      MYSQL_DATABASE: losode_db
+      MYSQL_USER: losode_user
+      MYSQL_PASSWORD: losode_pass
+      MYSQL_ROOT_PASSWORD: root
+    ports:
+      - "3306:3306"
+    volumes:
+      - db_data:/var/lib/mysql
+    networks:
+      - losode_network
+
+networks:
+  losode_network:
+    driver: bridge
+
+volumes:
+  db_data:
